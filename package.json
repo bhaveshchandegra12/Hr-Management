@@ -1,0 +1,27 @@
+{
+  "name": "hr-apply-hub",
+  "version": "1.0.0",
+  "description": "Cross-platform (Browser + Mobile PWA + Capacitor) job application sender for Gmail and WhatsApp with JSON storage",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "job-application",
+    "gmail",
+    "whatsapp",
+    "pwa",
+    "capacitor",
+    "automation"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.10.0",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

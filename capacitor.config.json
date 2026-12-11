@@ -1,0 +1,9 @@
+{
+  "appId": "com.bhavesh.hrapplyhub",
+  "appName": "HR Apply Hub",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

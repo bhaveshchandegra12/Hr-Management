@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Local sensitive runtime data (kept out of GitHub!)
+data/app-data.json
+data/wa-auth/
+uploads/
+.env
+
+# Capacitor / native build artifacts
+android/
+ios/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log

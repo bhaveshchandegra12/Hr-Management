@@ -1,0 +1,35 @@
+{
+  "auth": {
+    "passwordHash": null,
+    "salt": null,
+    "sessionSecret": null,
+    "createdAt": null
+  },
+  "gmail": {
+    "authMethod": "google_oauth",
+    "email": "",
+    "appPassword": "",
+    "senderName": "Bhavesh Chandegra",
+    "connected": false,
+    "lastVerifiedAt": null,
+    "googleOAuth": {
+      "clientId": "",
+      "clientSecret": "",
+      "refreshToken": "",
+      "accessToken": "",
+      "tokenExpiry": null
+    }
+  },
+  "whatsapp": {
+    "phoneNumber": "",
+    "defaultCountryCode": "91",
+    "connected": false,
+    "lastConnectedAt": null
+  },
+  "template": {
+    "subject": "Application for PHP & Laravel Developer Position",
+    "body": "Dear Hiring Team,\n\nI am a PHP & Laravel Developer with 2.7+ years of professional experience in web application development.\n\nI have hands-on experience in PHP, Laravel, MySQL, REST APIs, JavaScript, AJAX, and database management. I have worked on complex business applications, SaaS-based projects, backend development, and third-party API integrations.\n\nI am actively looking for an opportunity to contribute my technical skills and experience to your organization. I would appreciate the opportunity to discuss how my skills and experience align with your requirements.\n\nPlease find my resume attached for your consideration.\n\nThank you for your time and consideration.\n\nBest Regards,\nBhavesh Chandegra\nPHP & Laravel Developer\nContact: +91 6354127547\nLocation: Surat, Gujarat",
+    "resumePath": "Bhavesh Chandegra - Laravel Developer.pdf"
+  },
+  "history": []
+}

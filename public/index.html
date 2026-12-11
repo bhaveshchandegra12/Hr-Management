@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>HR Apply Hub — Gmail & WhatsApp Sender</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH / PASSWORD SCREEN -->
+  <section id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="/icons/icon.svg" alt="HR Apply Hub" width="56" height="56" />
+      </div>
+      <h1 id="auth-title">Create Password</h1>
+      <p id="auth-subtitle" class="muted">
+        Set a password to protect your Gmail, WhatsApp, and HR application data stored in JSON.
+      </p>
+
+      <form id="auth-form" class="stack-md">
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" placeholder="Enter password (min 4 chars)" minlength="4" required autocomplete="current-password" />
+        </div>
+        <div id="auth-confirm-wrap" class="field">
+          <label for="auth-password-confirm">Confirm Password</label>
+          <input id="auth-password-confirm" type="password" placeholder="Re-enter password" minlength="4" autocomplete="new-password" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">Create Password &amp; Continue</button>
+      </form>
+
+      <details class="server-url-box">
+        <summary>Mobile App Server URL (Optional for Capacitor APK)</summary>
+        <div class="stack-sm" style="margin-top: 10px;">
+          <input id="api-base-input" type="url" placeholder="http://192.168.1.10:3000" />
+          <button type="button" id="save-api-base-btn" class="btn btn-ghost btn-sm">Save Server URL</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="/icons/icon.svg" alt="" width="34" height="34" />
+        <div>
+          <div class="brand-name">HR Apply Hub</div>
+          <div class="brand-sub" id="resume-badge-header">Resume ready</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="pill-gmail" class="status-pill off">Gmail: Off</span>
+        <span id="pill-wa" class="status-pill off">WhatsApp: Off</span>
+        <button id="install-pwa-btn" class="btn btn-ghost btn-sm hidden" type="button">Install App</button>
+        <button id="lock-btn" class="btn btn-ghost btn-sm" type="button" title="Lock App">Lock</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: SEND TO HR -->
+      <section id="tab-send" class="tab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <h2>Send Application to HR</h2>
+            <p class="muted">Enter HR Email and/or WhatsApp number and send your formatted message + PDF resume directly.</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="hr-name">HR Name <span class="opt">(optional)</span></label>
+              <input id="hr-name" type="text" placeholder="e.g. Priya Patel" />
+            </div>
+            <div class="field">
+              <label for="company-name">Company Name <span class="opt">(optional)</span></label>
+              <input id="company-name" type="text" placeholder="e.g. TechCorp Pvt Ltd" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="personalize-greeting" type="checkbox" />
+            <span>Replace "Dear Hiring Team," with "Dear [HR Name]," when HR Name is filled</span>
+          </label>
+        </div>
+
+        <div class="grid-2 send-grid">
+          <!-- EMAIL SEND CARD -->
+          <div class="card">
+            <div class="channel-head">
+              <span class="channel-badge email">Gmail</span>
+              <span id="send-email-conn-note" class="muted small">Not connected</span>
+            </div>
+
+            <div class="field">
+              <label for="hr-email-input">HR Email Address(es)</label>
+              <textarea id="hr-email-input" rows="2" placeholder="hr@company.com (comma or new line for multiple)"></textarea>
+            </div>
+
+            <button id="send-email-btn" type="button" class="btn btn-primary btn-block">
+              Send Email with Resume
+            </button>
+          </div>
+
+          <!-- WHATSAPP SEND CARD -->
+          <div class="card">
+            <div class="channel-head">
+              <span class="channel-badge whatsapp">WhatsApp</span>
+              <span id="send-wa-conn-note" class="muted small">Not connected</span>
+            </div>
+
+            <div class="field">
+              <label for="hr-phone-input">HR WhatsApp Number(s)</label>
+              <textarea id="hr-phone-input" rows="2" placeholder="9876543210 or +91 9876543210"></textarea>
+            </div>
+
+            <div class="stack-sm">
+              <button id="send-wa-btn" type="button" class="btn btn-whatsapp btn-block">
+                Send WhatsApp with Resume
+              </button>
+              <button id="open-wa-fallback-btn" type="button" class="btn btn-ghost btn-sm btn-block">
+                Open in WhatsApp App (Text Fallback)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <div class="both-row">
+            <div>
+              <strong>One-Click Dual Send</strong>
+              <p class="muted small">Send to both Email and WhatsApp above at the same time.</p>
+            </div>
+            <button id="send-both-btn" type="button" class="btn btn-dark">Send Both</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <details>
+            <summary class="preview-summary">Preview Current Subject, Message &amp; Resume Attachment</summary>
+            <div class="preview-box">
+              <div><strong>Subject:</strong> <span id="preview-subject"></span></div>
+              <div><strong>Attachment:</strong> <span id="preview-resume" class="tag"></span></div>
+              <pre id="preview-body"></pre>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- TAB 2: TEMPLATE & RESUME -->
+      <section id="tab-template" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Resume, Subject &amp; Message Template</h2>
+            <p class="muted">Saved directly in <code>data/app-data.json</code> and used for both Email &amp; WhatsApp.</p>
+          </div>
+
+          <form id="template-form" class="stack-md">
+            <div class="field">
+              <label for="tpl-subject">Email / Message Subject</label>
+              <input id="tpl-subject" type="text" required />
+            </div>
+
+            <div class="field">
+              <label for="tpl-body">Application Content</label>
+              <textarea id="tpl-body" rows="13" required></textarea>
+            </div>
+
+            <div class="field">
+              <label for="tpl-resume-path">Resume PDF Path</label>
+              <input id="tpl-resume-path" type="text" readonly />
+            </div>
+
+            <div class="row-actions">
+              <button type="submit" class="btn btn-primary">Save Template</button>
+              <button type="button" id="view-resume-btn" class="btn btn-ghost">View Resume PDF</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Upload / Change Resume PDF</h3>
+            <p class="muted">Currently using: <strong id="current-resume-status">Checking...</strong></p>
+          </div>
+          <form id="resume-upload-form" class="row-actions">
+            <input id="resume-file-input" type="file" accept="application/pdf,.pdf" required />
+            <button type="submit" class="btn btn-dark">Upload PDF</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: CONNECT GMAIL & WHATSAPP -->
+      <section id="tab-connect" class="tab-panel">
+        <div class="grid-2">
+          <!-- GMAIL CONNECTION -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Connect to Gmail</h2>
+              <p class="muted">Connect your Google account directly to send emails with your PDF resume.</p>
+            </div>
+
+            <div class="stack-md">
+              <div id="gmail-connected-banner" class="oauth-banner hidden">
+                <div>
+                  <div class="small muted">Connected Gmail Account</div>
+                  <strong id="gmail-connected-email"></strong>
+                </div>
+                <button type="button" id="gmail-disconnect-btn" class="btn btn-danger-outline btn-sm">Disconnect</button>
+              </div>
+
+              <button type="button" id="connect-google-btn" class="btn btn-google btn-block">
+                <span class="g-dot">G</span>
+                <span>Connect to Gmail</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- WHATSAPP CONNECTION -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Connect WhatsApp Number</h2>
+              <p class="muted">Link your WhatsApp via QR Code (desktop) or Pairing Code (mobile).</p>
+            </div>
+
+            <div class="stack-md">
+              <div class="field">
+                <label for="wa-country-code">Default Country Code</label>
+                <input id="wa-country-code" type="text" value="91" placeholder="91" />
+              </div>
+
+              <div class="segmented" role="tablist">
+                <button type="button" class="seg-btn active" data-wa-mode="qr">QR Code</button>
+                <button type="button" class="seg-btn" data-wa-mode="pairing">Phone Pairing Code</button>
+              </div>
+
+              <div id="wa-pairing-input-wrap" class="field hidden">
+                <label for="wa-my-number">Your WhatsApp Number</label>
+                <input id="wa-my-number" type="tel" placeholder="6354127547 or +91 6354127547" />
+              </div>
+
+              <div class="row-actions">
+                <button type="button" id="wa-connect-btn" class="btn btn-whatsapp">Connect WhatsApp</button>
+                <button type="button" id="wa-disconnect-btn" class="btn btn-danger-outline hidden">Disconnect</button>
+              </div>
+
+              <div id="wa-status-box" class="wa-status-box">
+                <div id="wa-status-text" class="muted">Status: Disconnected</div>
+                <div id="wa-qr-wrap" class="hidden">
+                  <img id="wa-qr-img" alt="Scan WhatsApp QR Code" />
+                  <p class="muted small">Open WhatsApp &rarr; Linked Devices &rarr; Link a Device &rarr; Scan QR</p>
+                </div>
+                <div id="wa-code-wrap" class="hidden">
+                  <div class="pairing-code" id="wa-pairing-code">---- ----</div>
+                  <p class="muted small">Open WhatsApp &rarr; Linked Devices &rarr; Link with phone number &rarr; Enter this code</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PASSWORD & JSON DATA INFO -->
+        <div class="card">
+          <div class="card-header">
+            <h3>App Password &amp; JSON Storage</h3>
+            <p class="muted">All settings and sent logs are stored locally in <code id="json-file-path">data/app-data.json</code>.</p>
+          </div>
+
+          <form id="change-password-form" class="grid-3">
+            <div class="field">
+              <label for="cur-pass">Current Password</label>
+              <input id="cur-pass" type="password" required />
+            </div>
+            <div class="field">
+              <label for="new-pass">New Password</label>
+              <input id="new-pass" type="password" minlength="4" required />
+            </div>
+            <div class="field align-end">
+              <button type="submit" class="btn btn-dark">Change Password</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="history-top">
+            <div>
+              <h2>Sent History</h2>
+              <p class="muted small" id="history-stats">0 applications sent</p>
+            </div>
+            <div class="row-actions">
+              <select id="history-filter" aria-label="Filter history">
+                <option value="all">All Channels</option>
+                <option value="email">Email Only</option>
+                <option value="whatsapp">WhatsApp Only</option>
+              </select>
+              <button id="clear-history-btn" type="button" class="btn btn-danger-outline btn-sm">Clear All</button>
+            </div>
+          </div>
+
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" class="nav-btn active" data-tab="send">
+        <span class="nav-icon">&#9993;</span>
+        <span>Send</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="template">
+        <span class="nav-icon">&#128196;</span>
+        <span>Template</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="connect">
+        <span class="nav-icon">&#128279;</span>
+        <span>Connect</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history">
+        <span class="nav-icon">&#128337;</span>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
