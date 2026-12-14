@@ -220,6 +220,7 @@
     const connected = params.get('gmail_connected');
     const gmailEmail = params.get('gmail_email');
     const gmailErr = params.get('gmail_error');
+    const shortcutTab = params.get('tab');
 
     if (connected === '1') {
       showToast(`Google connected: ${gmailEmail || 'Gmail ready'}!`, 'success');
@@ -227,9 +228,11 @@
     } else if (gmailErr) {
       showToast(`Google connection failed: ${gmailErr}`, 'error');
       switchTab('connect');
+    } else if (shortcutTab && ['send', 'template', 'connect', 'history'].includes(shortcutTab)) {
+      switchTab(shortcutTab);
     }
 
-    if (connected || gmailErr) {
+    if (connected || gmailErr || shortcutTab) {
       const cleanUrl = window.location.pathname;
       window.history.replaceState({}, document.title, cleanUrl);
     }
@@ -252,18 +255,32 @@
     if (!appState) return;
     const { gmail, whatsapp, template, history, jsonStorageFile } = appState;
 
-    // Header pills
+    // Header & Mobile Status Bar pills
     const gmailPill = $('pill-gmail');
-    gmailPill.textContent = gmail.connected ? `Gmail: ${gmail.email}` : 'Gmail: Off';
+    const mGmailPill = $('m-pill-gmail');
+    const gmailText = gmail.connected ? `Gmail: ${gmail.email}` : 'Gmail: Off';
+    gmailPill.textContent = gmailText;
     gmailPill.className = `status-pill ${gmail.connected ? 'on' : 'off'}`;
+    if (mGmailPill) {
+      mGmailPill.textContent = gmail.connected ? `Gmail: ${gmail.email}` : 'Gmail: Tap to Connect';
+      mGmailPill.className = `m-pill ${gmail.connected ? 'on' : 'off'}`;
+    }
 
     const waLive = whatsapp.live || {};
     const waConnected = waLive.status === 'connected';
     const waPill = $('pill-wa');
-    waPill.textContent = waConnected
+    const mWaPill = $('m-pill-wa');
+    const waText = waConnected
       ? `WhatsApp: +${waLive.connectedNumber || whatsapp.phoneNumber || 'On'}`
       : 'WhatsApp: Off';
+    waPill.textContent = waText;
     waPill.className = `status-pill ${waConnected ? 'on' : 'off'}`;
+    if (mWaPill) {
+      mWaPill.textContent = waConnected
+        ? `WA: +${waLive.connectedNumber || whatsapp.phoneNumber || 'On'}`
+        : 'WhatsApp: Tap to Connect';
+      mWaPill.className = `m-pill ${waConnected ? 'on' : 'off'}`;
+    }
 
     $('resume-badge-header').textContent = template.resumeExists
       ? `PDF: ${template.resumeFileName}`
@@ -389,6 +406,13 @@
       switchTab(btn.dataset.tab);
     });
   });
+
+  if ($('m-pill-gmail')) {
+    $('m-pill-gmail').addEventListener('click', () => switchTab('connect'));
+  }
+  if ($('m-pill-wa')) {
+    $('m-pill-wa').addEventListener('click', () => switchTab('connect'));
+  }
 
   // WhatsApp Mode Toggle
   document.querySelectorAll('[data-wa-mode]').forEach((btn) => {

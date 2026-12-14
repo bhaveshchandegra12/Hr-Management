@@ -59,6 +59,8 @@ const {
   parsePhoneList
 } = require('./src/whatsappService');
 
+const { ensurePwaIcons } = require('./src/pwaIconGenerator');
+
 const app = express();
 app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
@@ -66,6 +68,7 @@ const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
 const oauthPendingStates = new Map();
 
 ensureDataFile();
+ensurePwaIcons(path.join(ROOT_DIR, 'public'));
 if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }

@@ -46,7 +46,9 @@ html[data-theme="dark"] {
   --shadow-md: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -54,6 +56,10 @@ html,
 body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
   background: var(--bg);
   color: var(--text);
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -293,10 +299,16 @@ html[data-theme="dark"] .status-pill.on {
   color: #86efac;
 }
 
+/* Mobile status strip (hidden on desktop) */
+.mobile-status-bar {
+  display: none;
+}
+
 /* Main Content & Cards */
 .main-content {
   width: 100%;
   max-width: 1080px;
+  min-width: 0;
   margin: 0 auto;
   padding: 22px 18px;
   flex: 1;
@@ -306,6 +318,7 @@ html[data-theme="dark"] .status-pill.on {
   display: none;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
   animation: fadeUp 0.18s ease-out;
 }
 
@@ -331,6 +344,14 @@ html[data-theme="dark"] .status-pill.on {
   border-radius: var(--radius);
   padding: 20px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.grid-2 > *,
+.grid-3 > *,
+.hero-meta-grid > * {
+  min-width: 0;
 }
 
 .hero-card {
@@ -419,17 +440,144 @@ html[data-theme="dark"] .status-pill.on {
   }
 
   .app-shell {
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 18px);
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 20px);
+  }
+
+  .topbar-inner {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .topbar-brand {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .brand-name {
+    font-size: 0.98rem;
+  }
+
+  .brand-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 145px;
+  }
+
+  .topbar-actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .status-pill {
+    display: none;
+  }
+
+  .mobile-status-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px 12px 0;
+  }
+
+  .m-pill {
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .m-pill.on {
+    background: var(--wa-soft);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: var(--wa-hover);
+  }
+
+  html[data-theme="dark"] .m-pill.on {
+    color: #86efac;
+  }
+
+  .main-content {
+    padding: 12px;
+  }
+
+  .card,
+  .hero-card {
+    padding: 15px 14px;
+    border-radius: 16px;
+  }
+
+  .auth-card {
+    padding: 26px 18px;
+    border-radius: 22px;
   }
 
   .grid-2,
   .grid-3,
   .hero-meta-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
 
-  .status-pill {
-    display: none;
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  .btn {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+  }
+
+  #toast-container {
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .both-row,
+  .oauth-banner,
+  .history-top,
+  .history-item,
+  .row-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .both-row .btn,
+  .oauth-banner .btn,
+  .history-actions,
+  .history-actions .btn,
+  .row-actions .btn {
+    width: 100%;
+  }
+
+  .copy-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .copy-row .btn {
+    width: 100%;
   }
 }
 
@@ -742,8 +890,16 @@ html[data-theme="dark"] .channel-badge.whatsapp {
 .preview-box pre {
   margin: 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font-family: inherit;
   color: var(--text);
+}
+
+input[type="file"] {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 9px 10px;
 }
 
 .tag {

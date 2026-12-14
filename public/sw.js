@@ -1,11 +1,13 @@
-const CACHE_NAME = 'hr-apply-hub-v3';
+const CACHE_NAME = 'hr-apply-hub-v4';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/styles.css',
   '/app.js',
   '/manifest.json',
-  '/icons/icon.svg'
+  '/icons/icon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
