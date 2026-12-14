@@ -36,11 +36,12 @@ function readEnvFileValues() {
 function getGoogleClientCredentials(gmailConfig) {
   const oauth = (gmailConfig && gmailConfig.googleOAuth) || {};
   const fileEnv = readEnvFileValues();
-  const clientId = String(oauth.clientId || process.env.GOOGLE_CLIENT_ID || fileEnv.GOOGLE_CLIENT_ID || '').trim();
+  const clientId = String(fileEnv.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || oauth.clientId || '').trim();
   const clientSecret = String(
-    oauth.clientSecret || process.env.GOOGLE_CLIENT_SECRET || fileEnv.GOOGLE_CLIENT_SECRET || ''
+    fileEnv.GOOGLE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || oauth.clientSecret || ''
   ).trim();
-  return { clientId, clientSecret };
+  const redirectUriOverride = String(fileEnv.GOOGLE_REDIRECT_URI || process.env.GOOGLE_REDIRECT_URI || '').trim();
+  return { clientId, clientSecret, redirectUriOverride };
 }
 
 function buildGoogleAuthUrl({ clientId, redirectUri, state }) {

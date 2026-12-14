@@ -1,6 +1,7 @@
 (() => {
   const TOKEN_KEY = 'hr_apply_token';
   const API_BASE_KEY = 'hr_apply_api_base';
+  const THEME_KEY = 'hr_apply_theme';
 
   let authToken = localStorage.getItem(TOKEN_KEY) || '';
   let apiBase = (localStorage.getItem(API_BASE_KEY) || '').replace(/\/+$/, '');
@@ -10,6 +11,25 @@
   let deferredInstallPrompt = null;
 
   const $ = (id) => document.getElementById(id);
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    if ($('theme-icon-sun') && $('theme-icon-moon')) {
+      $('theme-icon-sun').classList.toggle('hidden', !isDark);
+      $('theme-icon-moon').classList.toggle('hidden', isDark);
+    }
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+  }
+
+  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+  if ($('theme-toggle-btn')) {
+    $('theme-toggle-btn').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
 
   function showToast(message, type = 'info') {
     const container = $('toast-container');
@@ -252,6 +272,9 @@
     // Connect Gmail tab (Direct Google OAuth)
     const banner = $('gmail-connected-banner');
     const connectBtn = $('connect-google-btn');
+    if (gmail.redirectUri) {
+      $('google-redirect-uri').textContent = gmail.redirectUri;
+    }
     if (gmail.connected && gmail.email) {
       banner.classList.remove('hidden');
       $('gmail-connected-email').textContent = gmail.email;
@@ -287,26 +310,26 @@
 
     if (live.status === 'connected') {
       statusText.textContent = `Connected to +${live.connectedNumber || 'WhatsApp'}`;
-      statusText.style.color = '#86efac';
+      statusText.className = 'wa-status-label is-connected';
       stopWaPolling();
     } else if (live.status === 'qr' && live.qrDataUrl) {
       statusText.textContent = 'Scan QR Code with your WhatsApp';
-      statusText.style.color = '#cbd5e1';
+      statusText.className = 'wa-status-label is-active';
       $('wa-qr-img').src = live.qrDataUrl;
       qrWrap.classList.remove('hidden');
     } else if (live.status === 'pairing' && live.pairingCode) {
       statusText.textContent = 'Enter Pairing Code on your WhatsApp';
-      statusText.style.color = '#cbd5e1';
+      statusText.className = 'wa-status-label is-active';
       $('wa-pairing-code').textContent = live.pairingCode;
       codeWrap.classList.remove('hidden');
     } else if (live.status === 'connecting') {
       statusText.textContent = 'Connecting to WhatsApp... please wait';
-      statusText.style.color = '#fbbf24';
+      statusText.className = 'wa-status-label is-connecting';
     } else {
       statusText.textContent = live.lastError
         ? `Disconnected: ${live.lastError}`
         : 'Status: Disconnected';
-      statusText.style.color = live.lastError ? '#fca5a5' : '#94a3b8';
+      statusText.className = `wa-status-label ${live.lastError ? 'is-error' : ''}`;
       stopWaPolling();
     }
   }
@@ -351,6 +374,17 @@
       document.querySelectorAll('[data-wa-mode]').forEach((b) => b.classList.toggle('active', b === btn));
       $('wa-pairing-input-wrap').classList.toggle('hidden', waMode !== 'pairing');
     });
+  });
+
+  // Copy Redirect URI
+  $('copy-redirect-uri-btn').addEventListener('click', async () => {
+    const uri = $('google-redirect-uri').textContent;
+    try {
+      await navigator.clipboard.writeText(uri);
+      showToast('Redirect URI copied!', 'success');
+    } catch {
+      showToast(uri);
+    }
   });
 
   // Direct Connect to Gmail (opens Google Sign-In page immediately)
@@ -642,8 +676,7 @@
 
       if (item.error) {
         const errEl = document.createElement('div');
-        errEl.className = 'small';
-        errEl.style.color = '#fca5a5';
+        errEl.className = 'small err-text';
         errEl.textContent = item.error;
         meta.appendChild(errEl);
       }

@@ -5,6 +5,20 @@ const pino = require('pino');
 const { ROOT_DIR, readData, updateData } = require('./jsonStore');
 
 const WA_AUTH_DIR = path.join(ROOT_DIR, 'data', 'wa-auth');
+const WA_LOG_FILE = path.join(ROOT_DIR, 'data', 'wa-debug.log');
+
+function writeWaDebugLog(event, details = {}) {
+  const entry = {
+    time: new Date().toISOString(),
+    event,
+    ...details
+  };
+  console.log(`[WhatsApp] ${event}:`, JSON.stringify(entry));
+  try {
+    fs.mkdirSync(path.dirname(WA_LOG_FILE), { recursive: true });
+    fs.appendFileSync(WA_LOG_FILE, `${JSON.stringify(entry)}\n`, 'utf8');
+  } catch {}
+}
 
 let sock = null;
 let isConnecting = false;
@@ -62,6 +76,7 @@ async function loadBaileys() {
   const useMultiFileAuthState = mod.useMultiFileAuthState || mod.default?.useMultiFileAuthState;
   const DisconnectReason = mod.DisconnectReason || mod.default?.DisconnectReason;
   const fetchLatestBaileysVersion = mod.fetchLatestBaileysVersion || mod.default?.fetchLatestBaileysVersion;
+  const Browsers = mod.Browsers || mod.default?.Browsers;
 
   if (typeof makeWASocket !== 'function' || typeof useMultiFileAuthState !== 'function') {
     throw new Error('Failed to load @whiskeysockets/baileys exports.');
@@ -71,7 +86,8 @@ async function loadBaileys() {
     makeWASocket,
     useMultiFileAuthState,
     DisconnectReason,
-    fetchLatestBaileysVersion
+    fetchLatestBaileysVersion,
+    Browsers
   };
 }
 
@@ -102,7 +118,7 @@ async function connectWhatsApp({ mode = 'qr', phoneNumber = '', defaultCountryCo
       sock = null;
     }
 
-    const { makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = await loadBaileys();
+    const { makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, Browsers } = await loadBaileys();
     const { state, saveCreds } = await useMultiFileAuthState(WA_AUTH_DIR);
 
     let version;
@@ -118,7 +134,7 @@ async function connectWhatsApp({ mode = 'qr', phoneNumber = '', defaultCountryCo
       auth: state,
       logger,
       printQRInTerminal: false,
-      browser: ['HR Apply Hub', 'Chrome', '1.0.0'],
+      browser: Browsers ? Browsers.macOS('Chrome') : ['Mac OS', 'Chrome', '14.4.1'],
       syncFullHistory: false
     };
     if (version) {
@@ -308,7 +324,8 @@ async function sendApplicationWhatsApp({ toPhone, defaultCountryCode = '91', sub
   let targetJid = `${digits}@s.whatsapp.net`;
 
   try {
-    const results = await sock.onWhatsApp(digits);
+    const results = await sock.onWhatsApp(targetJid);
+    writeWaDebugLog('on_whatsapp_check', { digits, results });
     if (Array.isArray(results) && results.length > 0) {
       if (!results[0].exists) {
         throw new Error(`Number +${digits} is not registered on WhatsApp.`);
@@ -316,6 +333,7 @@ async function sendApplicationWhatsApp({ toPhone, defaultCountryCode = '91', sub
       targetJid = results[0].jid || targetJid;
     }
   } catch (err) {
+    writeWaDebugLog('on_whatsapp_error', { digits, error: err.message });
     if (err.message.includes('not registered on WhatsApp')) {
       throw err;
     }
@@ -326,24 +344,41 @@ async function sendApplicationWhatsApp({ toPhone, defaultCountryCode = '91', sub
   const cleanBody = String(body || '').trim();
   const formattedText = cleanSubject ? `*${cleanSubject}*\n\n${cleanBody}` : cleanBody;
 
-  // 1. Send formatted cover message
-  await sock.sendMessage(targetJid, { text: formattedText });
+  try {
+    // 1. Send formatted cover message
+    await sock.sendMessage(targetJid, { text: formattedText });
+    writeWaDebugLog('send_text_ok', { targetJid });
 
-  // 2. Send PDF resume attachment directly
-  const pdfBuffer = fs.readFileSync(resumeAbsPath);
-  const resumeFileName = path.basename(resumeAbsPath);
+    // 2. Send PDF resume attachment directly
+    const pdfBuffer = fs.readFileSync(resumeAbsPath);
+    const resumeFileName = path.basename(resumeAbsPath);
 
-  await sock.sendMessage(targetJid, {
-    document: pdfBuffer,
-    mimetype: 'application/pdf',
-    fileName: resumeFileName
-  });
+    await sock.sendMessage(targetJid, {
+      document: pdfBuffer,
+      mimetype: 'application/pdf',
+      fileName: resumeFileName
+    });
+    writeWaDebugLog('send_pdf_ok', { targetJid, resumeFileName });
 
-  return {
-    jid: targetJid,
-    phoneNumber: digits,
-    resumeFileName
-  };
+    return {
+      jid: targetJid,
+      phoneNumber: digits,
+      resumeFileName
+    };
+  } catch (err) {
+    writeWaDebugLog('send_failed', {
+      targetJid,
+      error: err.message,
+      statusCode: err?.output?.statusCode || err?.data || null,
+      stack: err?.stack ? String(err.stack).split('\n').slice(0, 4).join(' | ') : null
+    });
+    if (String(err.message).toLowerCase() === 'bad-request') {
+      throw new Error(
+        'WhatsApp returned "bad-request" (400). Run "npm install" to upgrade Baileys to v7, then Disconnect and Reconnect WhatsApp once.'
+      );
+    }
+    throw err;
+  }
 }
 
 module.exports = {

@@ -112,10 +112,13 @@ function personalizeBody(body, hrName, personalizeGreeting) {
   return cleanBody.replace(/^Dear\s+Hiring\s+Team,/i, `Dear ${cleanHrName},`);
 }
 
-function buildSanitizedState(data) {
+function buildSanitizedState(data, req) {
   const resumeAbsPath = resolveResumePath(data.template.resumePath);
   const resumeExists = Boolean(resumeAbsPath && fs.existsSync(resumeAbsPath));
-  const { clientId, clientSecret } = getGoogleClientCredentials(data.gmail);
+  const { clientId, clientSecret, redirectUriOverride } = getGoogleClientCredentials(data.gmail);
+  const dynamicRedirectUri = req
+    ? computeGoogleRedirectUri(req, redirectUriOverride)
+    : redirectUriOverride || `http://localhost:${PORT}/api/gmail/google/callback`;
 
   return {
     gmail: {
@@ -127,6 +130,7 @@ function buildSanitizedState(data) {
       hasGoogleClientId: Boolean(clientId),
       hasGoogleClientSecret: Boolean(clientSecret),
       googleClientId: (data.gmail.googleOAuth && data.gmail.googleOAuth.clientId) || '',
+      redirectUri: dynamicRedirectUri,
       lastVerifiedAt: data.gmail.lastVerifiedAt || null
     },
     whatsapp: {
@@ -187,10 +191,34 @@ app.post('/api/auth/change-password', requireAuth, async (req, res) => {
   }
 });
 
+const OAUTH_LOG_FILE = path.join(ROOT_DIR, 'data', 'oauth-debug.log');
+
+function writeOAuthDebugLog(event, details = {}) {
+  const entry = {
+    time: new Date().toISOString(),
+    event,
+    ...details
+  };
+  console.log(`[Google OAuth] ${event}:`, JSON.stringify(entry));
+  try {
+    fs.mkdirSync(path.dirname(OAUTH_LOG_FILE), { recursive: true });
+    fs.appendFileSync(OAUTH_LOG_FILE, `${JSON.stringify(entry)}\n`, 'utf8');
+  } catch {}
+}
+
+function computeGoogleRedirectUri(req, redirectUriOverride) {
+  if (redirectUriOverride) return redirectUriOverride;
+  let host = String(req.get('host') || `localhost:${PORT}`);
+  if (host.startsWith('127.0.0.1')) {
+    host = host.replace(/^127\.0\.0\.1/, 'localhost');
+  }
+  return `${req.protocol}://${host}/api/gmail/google/callback`;
+}
+
 // App state
-app.get('/api/state', requireAuth, (_req, res) => {
+app.get('/api/state', requireAuth, (req, res) => {
   const data = readData();
-  res.json({ ok: true, state: buildSanitizedState(data) });
+  res.json({ ok: true, state: buildSanitizedState(data, req) });
 });
 
 // Gmail Google OAuth 2.0 + App Password connect / disconnect
@@ -228,7 +256,7 @@ app.post('/api/gmail/google/config', requireAuth, async (req, res) => {
 app.get('/api/gmail/google/auth-url', requireAuth, (req, res) => {
   try {
     const data = readData();
-    const { clientId, clientSecret } = getGoogleClientCredentials(data.gmail);
+    const { clientId, clientSecret, redirectUriOverride } = getGoogleClientCredentials(data.gmail);
     if (!clientId || !clientSecret) {
       return res.status(400).json({
         ok: false,
@@ -245,16 +273,25 @@ app.get('/api/gmail/google/auth-url', requireAuth, (req, res) => {
     }
 
     const baseOrigin = `${req.protocol}://${req.get('host')}`;
-    const redirectUri = String(process.env.GOOGLE_REDIRECT_URI || `${baseOrigin}/api/gmail/google/callback`).trim();
+    const redirectUri = computeGoogleRedirectUri(req, redirectUriOverride);
     const returnTo = String(req.query.returnTo || `${baseOrigin}/`).trim();
     const state = crypto.randomBytes(24).toString('hex');
 
-    console.log(`[Google OAuth] Using redirect_uri: ${redirectUri}`);
     oauthPendingStates.set(state, { createdAt: now, redirectUri, returnTo });
     const url = buildGoogleAuthUrl({ clientId, redirectUri, state });
 
+    writeOAuthDebugLog('auth_url_generated', {
+      protocol: req.protocol,
+      host: req.get('host'),
+      clientId,
+      redirectUri,
+      returnTo,
+      authUrl: url
+    });
+
     res.json({ ok: true, url, redirectUri });
   } catch (err) {
+    writeOAuthDebugLog('auth_url_error', { error: err.message });
     res.status(400).json({ ok: false, error: err.message });
   }
 });
@@ -271,15 +308,21 @@ app.get('/api/gmail/google/callback', async (req, res) => {
   };
 
   if (req.query.error) {
+    writeOAuthDebugLog('callback_google_error', {
+      error: String(req.query.error),
+      errorDescription: String(req.query.error_description || '')
+    });
     return res.redirect(buildRedirect({ gmail_error: String(req.query.error) }));
   }
 
   if (!pending) {
+    writeOAuthDebugLog('callback_expired_state', { queryKeys: Object.keys(req.query || {}) });
     return res.redirect(buildRedirect({ gmail_error: 'OAuth session expired. Please try Connect with Google again.' }));
   }
 
   const code = String(req.query.code || '');
   if (!code) {
+    writeOAuthDebugLog('callback_missing_code');
     return res.redirect(buildRedirect({ gmail_error: 'Missing Google authorization code.' }));
   }
 
@@ -302,8 +345,8 @@ app.get('/api/gmail/google/callback', async (req, res) => {
       d.gmail.lastVerifiedAt = new Date().toISOString();
       d.gmail.googleOAuth = {
         ...(d.gmail.googleOAuth || {}),
-        clientId,
-        clientSecret,
+        clientId: '',
+        clientSecret: '',
         refreshToken: tokens.refreshToken || prevRefresh || '',
         accessToken: tokens.accessToken,
         tokenExpiry: tokens.tokenExpiry
@@ -311,8 +354,14 @@ app.get('/api/gmail/google/callback', async (req, res) => {
       return d;
     });
 
+    writeOAuthDebugLog('callback_success', {
+      email: tokens.email,
+      hasRefreshToken: Boolean(tokens.refreshToken)
+    });
+
     return res.redirect(buildRedirect({ gmail_connected: '1', gmail_email: tokens.email }));
   } catch (err) {
+    writeOAuthDebugLog('callback_exchange_error', { error: err.message });
     return res.redirect(buildRedirect({ gmail_error: err.message }));
   }
 });
@@ -351,18 +400,20 @@ app.post('/api/gmail/connect', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/gmail/disconnect', requireAuth, async (_req, res) => {
+app.post('/api/gmail/disconnect', requireAuth, async (req, res) => {
   const updated = await updateData((data) => {
     data.gmail.connected = false;
     data.gmail.appPassword = '';
     if (data.gmail.googleOAuth) {
+      data.gmail.googleOAuth.clientId = '';
+      data.gmail.googleOAuth.clientSecret = '';
       data.gmail.googleOAuth.refreshToken = '';
       data.gmail.googleOAuth.accessToken = '';
       data.gmail.googleOAuth.tokenExpiry = null;
     }
     return data;
   });
-  res.json({ ok: true, state: buildSanitizedState(updated) });
+  res.json({ ok: true, state: buildSanitizedState(updated, req) });
 });
 
 // WhatsApp connect / status / disconnect
