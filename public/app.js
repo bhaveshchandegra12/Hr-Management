@@ -85,19 +85,42 @@
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
 
+  async function triggerAppInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        $('install-pwa-btn').classList.add('hidden');
+        $('auth-install-guide').classList.add('hidden');
+        showToast('Mobile App installing!', 'success');
+      }
+      return;
+    }
+
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) {
+      showToast('App is already installed on your device!', 'success');
+      return;
+    }
+
+    $('auth-install-guide').classList.toggle('hidden');
+  }
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
     $('install-pwa-btn').classList.remove('hidden');
+    if ($('auth-install-btn')) {
+      $('auth-install-btn').querySelector('span').textContent = 'Install Mobile App';
+    }
   });
 
-  $('install-pwa-btn').addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    $('install-pwa-btn').classList.add('hidden');
-  });
+  $('install-pwa-btn').addEventListener('click', triggerAppInstall);
+  if ($('auth-install-btn')) {
+    $('auth-install-btn').addEventListener('click', triggerAppInstall);
+  }
 
   // Auth Flow
   async function initAuth() {
