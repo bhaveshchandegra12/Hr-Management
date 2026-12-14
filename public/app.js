@@ -312,9 +312,6 @@
     // Connect Gmail tab (Direct Google OAuth)
     const banner = $('gmail-connected-banner');
     const connectBtn = $('connect-google-btn');
-    if (gmail.redirectUri) {
-      $('google-redirect-uri').textContent = gmail.redirectUri;
-    }
     if (gmail.connected && gmail.email) {
       banner.classList.remove('hidden');
       $('gmail-connected-email').textContent = gmail.email;
@@ -421,17 +418,6 @@
       document.querySelectorAll('[data-wa-mode]').forEach((b) => b.classList.toggle('active', b === btn));
       $('wa-pairing-input-wrap').classList.toggle('hidden', waMode !== 'pairing');
     });
-  });
-
-  // Copy Redirect URI
-  $('copy-redirect-uri-btn').addEventListener('click', async () => {
-    const uri = $('google-redirect-uri').textContent;
-    try {
-      await navigator.clipboard.writeText(uri);
-      showToast('Redirect URI copied!', 'success');
-    } catch {
-      showToast(uri);
-    }
   });
 
   // Direct Connect to Gmail (opens Google Sign-In page immediately)
